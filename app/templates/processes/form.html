@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ "Editar Processo" if process else "Novo Processo" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card-modern p-4">
+      <div class="mb-3">
+        <h5 class="fw-bold text-dark mb-1">{{ "Editar Processo" if process else "Cadastrar Novo Processo" }}</h5>
+        <p class="text-muted small">Informe os dados da ação judicial e vincule ao cliente contratante</p>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-danger py-2 small mb-3">{{ error }}</div>
+      {% endif %}
+
+      <form action="{{ '/processos/' ~ process.id ~ '/editar' if process else '/processos/novo' }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Nº do Processo / CNJ *</label>
+            <input type="text" name="number" class="form-control" value="{{ process.number if process else '' }}" required placeholder="0000000-00.0000.5.00.0000">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Cliente Contratante *</label>
+            <select name="client_id" class="form-select tom-select" required placeholder="Selecione o cliente...">
+              <option value="">Selecione um cliente...</option>
+              {% for c in clients %}
+              <option value="{{ c.id }}" {% if (process and process.client_id == c.id) or (selected_client_id == c.id) %}selected{% endif %}>
+                {{ c.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Reclamante (Parte Contrária) *</label>
+            <input type="text" name="claimant" class="form-control" value="{{ process.claimant if process else '' }}" required placeholder="Nome do reclamante">
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Reclamada (Parte Principal)</label>
+            <input type="text" name="defendant" class="form-control" value="{{ process.defendant if process and process.defendant else '' }}" placeholder="Empresa defendida / atendida">
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Fase Processual</label>
+            <select name="phase" class="form-select">
+              {% for phase in phases %}
+              <option value="{{ phase.value }}" {% if process and process.phase == phase.value %}selected{% endif %}>
+                {{ phase.label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Situação</label>
+            <select name="status" class="form-select">
+              {% for status in statuses %}
+              <option value="{{ status.value }}" {% if process and process.status == status.value %}selected{% endif %}>
+                {{ status.label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Data de Entrada no Escritório *</label>
+            <input type="date" name="entry_date" class="form-control" value="{{ process.entry_date.strftime('%Y-%m-%d') if process else today.strftime('%Y-%m-%d') }}" required>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Tribunal / Vara / Comarca</label>
+          <input type="text" name="court" class="form-control" value="{{ process.court if process and process.court else '' }}" placeholder="Ex: 2ª Vara do Trabalho de São Paulo (TRT-2)">
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary">Observações do Processo</label>
+          <textarea name="notes" rows="3" class="form-control" placeholder="Particularidades do caso, teses, histórico">{{ process.notes if process and process.notes else '' }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="/processos" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary px-4 fw-semibold">Salvar Processo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

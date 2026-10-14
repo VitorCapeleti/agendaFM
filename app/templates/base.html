@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Agenda FM Cálculos{% endblock %}</title>
+  
+  <!-- Vendor CSS -->
+  <link rel="stylesheet" href="/static/vendor/bootstrap/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/static/vendor/tom-select/tom-select.bootstrap5.min.css">
+  
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/app.css">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <a href="/dashboard" class="sidebar-brand">
+      <i class="bi bi-calendar2-check text-primary"></i>
+      <span>FM Cálculos</span>
+    </a>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-nav-item">
+        <a href="/dashboard" class="{% if active_menu == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="sidebar-nav-item">
+        <a href="/agenda" class="{% if active_menu == 'agenda' %}active{% endif %}">
+          <i class="bi bi-calendar3"></i>
+          <span>Agenda & Prazos</span>
+        </a>
+      </li>
+      <li class="sidebar-nav-item">
+        <a href="/processos" class="{% if active_menu == 'processos' %}active{% endif %}">
+          <i class="bi bi-folder2-open"></i>
+          <span>Processos</span>
+        </a>
+      </li>
+      {% if current_user and current_user.is_coordenador %}
+      <li class="sidebar-nav-item">
+        <a href="/clientes" class="{% if active_menu == 'clientes' %}active{% endif %}">
+          <i class="bi bi-building"></i>
+          <span>Clientes</span>
+        </a>
+      </li>
+      <li class="sidebar-nav-item">
+        <a href="/relatorios" class="{% if active_menu == 'relatorios' %}active{% endif %}">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          <span>Relatórios Mensais</span>
+        </a>
+      </li>
+      {% endif %}
+
+      {% if current_user and current_user.is_admin %}
+      <li class="sidebar-nav-heading">Administração</li>
+      <li class="sidebar-nav-item">
+        <a href="/admin/tipos-calculo" class="{% if active_menu == 'admin_types' %}active{% endif %}">
+          <i class="bi bi-tags"></i>
+          <span>Tipos de Cálculo</span>
+        </a>
+      </li>
+      <li class="sidebar-nav-item">
+        <a href="/admin/usuarios" class="{% if active_menu == 'admin_users' %}active{% endif %}">
+          <i class="bi bi-people"></i>
+          <span>Usuários e Perfis</span>
+        </a>
+      </li>
+      <li class="sidebar-nav-item">
+        <a href="/admin/metas" class="{% if active_menu == 'admin_goals' %}active{% endif %}">
+          <i class="bi bi-bullseye"></i>
+          <span>Metas de Produção</span>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+
+    <div class="mt-auto p-3 border-top border-secondary border-opacity-25 text-muted small">
+      <div>FM Cálculos MVP v1.0</div>
+      <div class="text-secondary opacity-75">Gestão Integrada</div>
+    </div>
+  </aside>
+
+  <!-- Conteúdo Principal -->
+  <div id="main-content">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebar-toggle" class="btn btn-sm btn-outline-secondary d-md-none" type="button">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="fs-6 fw-semibold text-secondary">
+          {% block page_title %}{% endblock %}
+        </span>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        {% if current_user %}
+        <div class="d-flex flex-column text-end">
+          <span class="fw-semibold text-dark small">{{ current_user.name }}</span>
+          <span class="text-muted" style="font-size: 0.75rem;">{{ current_user.roles|join(', ') }}</span>
+        </div>
+        <form action="/auth/logout" method="POST" class="m-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-sm btn-light border text-danger" title="Sair do sistema">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="content-body">
+      <!-- Flash Messages / Avisos -->
+      {% if flash_message %}
+      <div class="alert alert-{{ flash_type or 'info' }} alert-dismissible fade show card-modern p-3 mb-3" role="alert">
+        {{ flash_message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+      </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Vendor JS -->
+  <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="/static/vendor/htmx/htmx.min.js"></script>
+  <script src="/static/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script src="/static/vendor/fullcalendar/index.global.min.js"></script>
+  <script src="/static/vendor/fullcalendar/pt-br.global.min.js"></script>
+  
+  <!-- App JS -->
+  <script src="/static/js/app.js"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

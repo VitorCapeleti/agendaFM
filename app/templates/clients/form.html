@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ "Editar Cliente" if client else "Novo Cliente" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card-modern p-4">
+      <div class="mb-3">
+        <h5 class="fw-bold text-dark mb-1">{{ "Editar Cliente" if client else "Cadastrar Novo Cliente" }}</h5>
+        <p class="text-muted small">Preencha os dados cadastrais do escritório ou tomador</p>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-danger py-2 small mb-3">{{ error }}</div>
+      {% endif %}
+
+      <form action="{{ '/clientes/' ~ client.id ~ '/editar' if client else '/clientes/novo' }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Razão Social / Nome Completo *</label>
+          <input type="text" name="name" class="form-control" value="{{ client.name if client else '' }}" required placeholder="Ex: Silva & Associados Advogados">
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-12 col-sm-6">
+            <label class="form-label small fw-semibold text-secondary">CNPJ ou CPF</label>
+            <input type="text" name="document" class="form-control" value="{{ client.document if client and client.document else '' }}" placeholder="00.000.000/0000-00">
+          </div>
+          <div class="col-12 col-sm-6">
+            <label class="form-label small fw-semibold text-secondary">Telefone / WhatsApp</label>
+            <input type="text" name="phone" class="form-control" value="{{ client.phone if client and client.phone else '' }}" placeholder="(11) 99999-9999">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">E-mail Principal de Contato</label>
+          <input type="email" name="email" class="form-control" value="{{ client.email if client and client.email else '' }}" placeholder="contato@escritorio.adv.br">
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary">Observações / Instruções Gerais</label>
+          <textarea name="notes" rows="3" class="form-control" placeholder="Particularidades de faturamento, prazos contratuais, etc.">{{ client.notes if client and client.notes else '' }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="/clientes" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary px-4 fw-semibold">Salvar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

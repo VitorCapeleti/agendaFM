@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block page_title %}Detalhes do Processo{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h5 class="fw-bold text-dark mb-0">{{ process.number }}</h5>
+      <span class="badge bg-light text-dark border">{{ process.phase }}</span>
+      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">{{ process.status }}</span>
+    </div>
+    <p class="text-muted small mb-0">
+      Cliente: <a href="/clientes/{{ process.client.id }}" class="text-primary text-decoration-none fw-semibold">{{ process.client.name }}</a>
+      • Entrada: {{ process.entry_date.strftime('%d/%m/%Y') }} ({{ process.days_since_entry(today) }} dias em gestão)
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/processos" class="btn btn-outline-secondary btn-sm">Voltar</a>
+    {% if current_user and current_user.is_coordenador %}
+    <a href="/processos/{{ process.id }}/editar" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil"></i> Editar
+    </a>
+    <a href="/calculos/novo?process_id={{ process.id }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-plus-lg"></i>
+      <span>Novo Cálculo</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Ficha de Partes e Foro -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Polos da Ação</h6>
+      <div class="mb-2">
+        <span class="text-muted small d-block">Reclamante (Parte Contrária):</span>
+        <span class="fw-semibold text-dark">{{ process.claimant }}</span>
+      </div>
+      <div class="mb-2">
+        <span class="text-muted small d-block">Reclamada (Parte Principal):</span>
+        <span class="fw-semibold text-dark">{{ process.defendant or '-' }}</span>
+      </div>
+      <div>
+        <span class="text-muted small d-block">Tribunal / Vara:</span>
+        <span class="text-secondary small">{{ process.court or '-' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-8">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-2 border-bottom pb-2">Observações</h6>
+      <div class="text-secondary small">
+        {{ process.notes or 'Nenhuma observação registrada para este processo.' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lista de Cálculos Vinculados -->
+<div class="card-modern">
+  <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+    <h6 class="fw-bold mb-0">Cálculos e Demandas Deste Processo ({{ process.calculations|length }})</h6>
+    {% if current_user and current_user.is_coordenador %}
+    <a href="/calculos/novo?process_id={{ process.id }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-plus-circle"></i> Adicionar Cálculo
+    </a>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-modern">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tipo de Cálculo</th>
+          <th>Calculista</th>
+          <th>Revisor</th>
+          <th>Prioridade</th>
+          <th>Prazo Fatal</th>
+          <th>Prazo Interno</th>
+          <th class="text-center">Status</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in process.calculations %}
+        <tr>
+          <td class="text-muted small">#{{ c.id }}</td>
+          <td class="fw-semibold">
+            <a href="/calculos/{{ c.id }}" class="text-dark text-decoration-none">
+              {{ c.calculation_type.name }}
+            </a>
+          </td>
+          <td>{{ c.calculator.name if c.calculator else '<span class="text-muted small">Não atribuído</span>'|safe }}</td>
+          <td>{{ c.reviewer.name if c.reviewer else '<span class="text-muted small">Não atribuído</span>'|safe }}</td>
+          <td><span class="badge bg-light text-dark border">{{ c.priority }}</span></td>
+          <td>
+            <div class="fw-semibold">{{ c.fatal_deadline.strftime('%d/%m/%Y') }}</div>
+            {% if not c.status in ['CONCLUIDO', 'ENTREGUE'] %}
+            {% set cat = deadline_service.categorize_deadline(c.fatal_deadline, today) %}
+            <span class="badge-deadline {{ deadline_service.get_badge_class(cat) }}">
+              {{ cat.label }}
+            </span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.internal_deadline %}
+            <div>{{ c.internal_deadline.strftime('%d/%m/%Y') }}</div>
+            {% else %}
+            <span class="text-muted small">-</span>
+            {% endif %}
+          </td>
+          <td class="text-center">
+            <span class="badge-status badge-status-{{ c.status }}">{{ c.status }}</span>
+          </td>
+          <td class="text-end">
+            <a href="/calculos/{{ c.id }}" class="btn btn-sm btn-outline-secondary py-1" title="Ver detalhes do cálculo">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-center py-4 text-muted">Nenhum cálculo registrado neste processo ainda.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

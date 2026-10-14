@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block page_title %}Cálculo #{{ calculation.id }} — {{ calculation.calculation_type.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h5 class="fw-bold text-dark mb-0">{{ calculation.calculation_type.name }}</h5>
+      <span class="badge-status badge-status-{{ calculation.status }}">{{ calculation.status }}</span>
+      <span class="badge bg-light text-dark border">Prioridade: {{ calculation.priority }}</span>
+    </div>
+    <p class="text-muted small mb-0">
+      Processo: <a href="/processos/{{ calculation.process.id }}" class="text-primary text-decoration-none fw-semibold">{{ calculation.process.number }}</a>
+      ({{ calculation.process.claimant }}) • Cliente: {{ calculation.process.client.name }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/processos/{{ calculation.process_id }}" class="btn btn-outline-secondary btn-sm">Ver Processo</a>
+    {% if current_user and current_user.is_coordenador %}
+    <a href="/calculos/{{ calculation.id }}/editar" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil"></i> Editar Demanda
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Painel de Transições de Status -->
+<div class="card-modern p-3 mb-4 bg-light border-primary border-opacity-25">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <span class="fw-semibold text-dark small d-block">Avanço do Ciclo Operacional:</span>
+      <span class="text-muted small">Status atual: <strong>{{ calculation.status }}</strong></span>
+    </div>
+    
+    <div class="d-flex flex-wrap gap-2">
+      {% for target in allowed_transitions %}
+      <form action="/calculos/{{ calculation.id }}/status" method="POST" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="target_status" value="{{ target.value }}">
+        
+        {% if target.value == 'EM_ANDAMENTO' %}
+        <button type="submit" class="btn btn-sm btn-primary">
+          <i class="bi bi-play-fill"></i> Iniciar Execução
+        </button>
+        {% elif target.value == 'EM_REVISAO' %}
+        <button type="submit" class="btn btn-sm btn-warning text-dark">
+          <i class="bi bi-send"></i> Enviar para Revisão
+        </button>
+        {% elif target.value == 'CORRECAO' %}
+        <button type="submit" class="btn btn-sm btn-danger">
+          <i class="bi bi-arrow-return-left"></i> Solicitar Correção
+        </button>
+        {% elif target.value == 'CONCLUIDO' %}
+        <button type="submit" class="btn btn-sm btn-success">
+          <i class="bi bi-check-lg"></i> Concluir Cálculo (Gera Produção)
+        </button>
+        {% elif target.value == 'ENTREGUE' %}
+        <button type="submit" class="btn btn-sm btn-dark">
+          <i class="bi bi-check2-all"></i> Marcar como Entregue
+        </button>
+        {% elif target.value == 'NAO_INICIADO' %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-counterclockwise"></i> Retornar a Não Iniciado
+        </button>
+        {% endif %}
+      </form>
+      {% else %}
+      <span class="text-muted small fst-italic">Nenhuma transição permitida para o seu usuário neste momento.</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Prazos e Responsáveis -->
+  <div class="col-12 col-md-5">
+    <div class="card-modern p-3 mb-3">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Controle de Prazos</h6>
+      
+      <div class="mb-3">
+        <span class="text-muted small d-block">Prazo Fatal (Data Fatal):</span>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <span class="fs-5 fw-bold text-dark">{{ calculation.fatal_deadline.strftime('%d/%m/%Y') }}</span>
+          {% if not calculation.status in ['CONCLUIDO', 'ENTREGUE'] %}
+          {% set cat = deadline_service.categorize_deadline(calculation.fatal_deadline, today) %}
+          <span class="badge-deadline {{ deadline_service.get_badge_class(cat) }}">
+            {{ cat.label }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <span class="text-muted small d-block">Prazo Interno (Data da Tarefa):</span>
+        <div class="mt-1">
+          {% if calculation.internal_deadline %}
+          <span class="fs-6 fw-semibold text-secondary">{{ calculation.internal_deadline.strftime('%d/%m/%Y') }}</span>
+          {% if not calculation.status in ['CONCLUIDO', 'ENTREGUE'] %}
+          {% set cat_int = deadline_service.categorize_deadline(calculation.internal_deadline, today) %}
+          <span class="badge-deadline {{ deadline_service.get_badge_class(cat_int) }}">
+            {{ cat_int.label }}
+          </span>
+          {% endif %}
+          {% else %}
+          <span class="text-muted small">Não estipulado</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mb-1">
+        <span class="text-muted small d-block">Data de Recebimento:</span>
+        <span class="small">{{ calculation.received_date.strftime('%d/%m/%Y') }}</span>
+      </div>
+      
+      {% if calculation.first_completed_at %}
+      <div class="mt-3 pt-2 border-top">
+        <span class="text-muted small d-block text-success fw-semibold">
+          <i class="bi bi-patch-check"></i> Produção Registrada em:
+        </span>
+        <span class="small text-muted">{{ calculation.first_completed_at.strftime('%d/%m/%Y às %H:%M') }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card-modern p-3">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Profissionais Atribuídos</h6>
+      <div class="mb-3">
+        <span class="text-muted small d-block">Calculista:</span>
+        <span class="fw-semibold text-dark">
+          {{ calculation.calculator.name if calculation.calculator else '<span class="text-muted">Não atribuído</span>'|safe }}
+        </span>
+      </div>
+      <div>
+        <span class="text-muted small d-block">Revisor:</span>
+        <span class="fw-semibold text-dark">
+          {{ calculation.reviewer.name if calculation.reviewer else '<span class="text-muted">Não atribuído</span>'|safe }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instruções e Histórico de Auditoria -->
+  <div class="col-12 col-md-7">
+    <div class="card-modern p-3 mb-3">
+      <h6 class="fw-bold mb-2 border-bottom pb-2">Instruções / Parâmetros do Cálculo</h6>
+      <div class="text-secondary small">
+        {{ calculation.description or 'Nenhuma instrução especial informada.' }}
+      </div>
+      {% if calculation.notes %}
+      <div class="mt-3 pt-2 border-top text-muted small">
+        <strong>Anotações internas:</strong> {{ calculation.notes }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Histórico Auditável -->
+    <div class="card-modern">
+      <div class="p-3 border-bottom">
+        <h6 class="fw-bold mb-0">Histórico de Alterações e Eventos ({{ history|length }})</h6>
+      </div>
+      <div class="p-3" style="max-height: 400px; overflow-y: auto;">
+        <ul class="list-unstyled mb-0">
+          {% for h in history %}
+          <li class="mb-3 pb-3 border-bottom border-light">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <span class="fw-semibold small text-dark">
+                {{ h.user.name if h.user else 'Sistema' }}
+              </span>
+              <span class="text-muted" style="font-size: 0.72rem;">
+                {{ h.created_at.strftime('%d/%m/%Y às %H:%M') }}
+              </span>
+            </div>
+            <div class="small text-secondary">
+              <span class="badge bg-light text-dark border">{{ h.action }}</span>
+              {% if h.field_name %}
+              <strong>{{ h.field_name }}:</strong>
+              <span class="text-danger text-decoration-line-through">{{ h.old_value }}</span> →
+              <span class="text-success">{{ h.new_value }}</span>
+              {% else %}
+              {{ h.new_value }}
+              {% endif %}
+            </div>
+          </li>
+          {% else %}
+          <li class="text-muted small text-center py-3">Nenhum evento registrado ainda.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

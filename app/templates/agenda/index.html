@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block page_title %}Agenda Operacional & Prazos{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Agenda de Prazos e Tarefas</h5>
+    <p class="text-muted small mb-0">Controle de prazos fatais e internos de cálculos trabalhistas</p>
+  </div>
+  
+  <div class="d-flex align-items-center gap-2">
+    <!-- Alternador Visão Calendário / Lista -->
+    <ul class="nav nav-pills card-modern p-1 small" id="agenda-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link py-1 px-3 {% if view_mode != 'list' %}active{% endif %}" id="calendar-tab" data-bs-toggle="pill" data-bs-target="#tab-calendar" type="button" role="tab">
+          <i class="bi bi-calendar3"></i> Calendário
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link py-1 px-3 {% if view_mode == 'list' %}active{% endif %}" id="list-tab" data-bs-toggle="pill" data-bs-target="#tab-list" type="button" role="tab">
+          <i class="bi bi-list-task"></i> Lista de Prazos
+        </button>
+      </li>
+    </ul>
+
+    {% if current_user and current_user.is_coordenador %}
+    <a href="/calculos/novo" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-plus-lg"></i>
+      <span>Novo Cálculo</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Filtros Globais da Agenda -->
+<div class="card-modern p-3 mb-4">
+  <form id="agenda-filter-form" method="GET" action="/agenda" class="row g-2 align-items-center">
+    <input type="hidden" name="view" value="{{ view_mode }}">
+
+    <div class="col-12 col-sm-6 col-md-3">
+      <label class="form-label text-muted small fw-semibold mb-1">Cliente</label>
+      <select id="filter-client" name="client_id" class="form-select form-select-sm agenda-filter">
+        <option value="">Todos os Clientes</option>
+        {% for c in clients %}
+        <option value="{{ c.id }}" {% if selected_client_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-3">
+      <label class="form-label text-muted small fw-semibold mb-1">Calculista</label>
+      <select id="filter-calculator" name="calculator_id" class="form-select form-select-sm agenda-filter">
+        <option value="">Todos os Calculistas</option>
+        {% for u in calculators %}
+        <option value="{{ u.id }}" {% if selected_calculator_id == u.id %}selected{% endif %}>{{ u.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label text-muted small fw-semibold mb-1">Status</label>
+      <select id="filter-status" name="status" class="form-select form-select-sm agenda-filter">
+        <option value="">Todos os Status</option>
+        {% for st in statuses %}
+        <option value="{{ st.value }}" {% if selected_status == st.value %}selected{% endif %}>{{ st.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-md-2">
+      <label class="form-label text-muted small fw-semibold mb-1">Tipo de Cálculo</label>
+      <select id="filter-type" name="type_id" class="form-select form-select-sm agenda-filter">
+        <option value="">Todos os Tipos</option>
+        {% for t in calculation_types %}
+        <option value="{{ t.id }}" {% if selected_type_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-12 col-md-2 d-flex align-items-end gap-1">
+      <button type="submit" class="btn btn-sm btn-secondary w-100">Aplicar</button>
+      <a href="/agenda" class="btn btn-sm btn-outline-secondary">Limpar</a>
+    </div>
+  </form>
+</div>
+
+<!-- Conteúdo em Abas: Calendário ou Lista -->
+<div class="tab-content" id="agenda-tab-content">
+  <!-- Aba Calendário -->
+  <div class="tab-pane fade {% if view_mode != 'list' %}show active{% endif %}" id="tab-calendar" role="tabpanel">
+    <div class="card-modern p-3">
+      <div id="agenda-calendar"></div>
+    </div>
+  </div>
+
+  <!-- Aba Lista de Prazos -->
+  <div class="tab-pane fade {% if view_mode == 'list' %}show active{% endif %}" id="tab-list" role="tabpanel">
+    <div class="card-modern">
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>Prazo Fatal</th>
+              <th>Prazo Interno</th>
+              <th>Processo / CNJ</th>
+              <th>Reclamante</th>
+              <th>Cliente</th>
+              <th>Tipo de Cálculo</th>
+              <th>Calculista</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in calculations %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ c.fatal_deadline.strftime('%d/%m/%Y') }}</div>
+                {% if not c.status in ['CONCLUIDO', 'ENTREGUE'] %}
+                {% set cat = deadline_service.categorize_deadline(c.fatal_deadline, today) %}
+                <span class="badge-deadline {{ deadline_service.get_badge_class(cat) }}">
+                  {{ cat.label }}
+                </span>
+                {% endif %}
+              </td>
+              <td>
+                {% if c.internal_deadline %}
+                <div>{{ c.internal_deadline.strftime('%d/%m/%Y') }}</div>
+                {% else %}
+                <span class="text-muted small">-</span>
+                {% endif %}
+              </td>
+              <td class="fw-semibold">
+                <a href="/processos/{{ c.process.id }}" class="text-primary text-decoration-none">
+                  {{ c.process.number }}
+                </a>
+              </td>
+              <td>{{ c.process.claimant }}</td>
+              <td class="text-secondary small">{{ c.process.client.name }}</td>
+              <td>{{ c.calculation_type.name }}</td>
+              <td>{{ c.calculator.name if c.calculator else '<span class="text-muted small">Não atribuído</span>'|safe }}</td>
+              <td class="text-center">
+                <span class="badge-status badge-status-{{ c.status }}">{{ c.status }}</span>
+              </td>
+              <td class="text-end">
+                <a href="/calculos/{{ c.id }}" class="btn btn-sm btn-outline-secondary py-1" title="Ver detalhes">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="9" class="text-center py-4 text-muted">Nenhum cálculo agendado ou encontrado nos filtros aplicados.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block page_title %}Gerenciar Usuários e Perfis{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Usuários do Sistema</h5>
+    <p class="text-muted small mb-0">Controle de acesso, perfis (Admin, Coordenador, Calculista, Revisor) e status</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Formulário de Novo Usuário -->
+  <div class="col-12 col-md-4">
+    <div class="card-modern p-3">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Cadastrar Novo Usuário</h6>
+      <form action="/admin/usuarios" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Nome Completo *</label>
+          <input type="text" name="name" class="form-control" required placeholder="Nome do colaborador">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">E-mail *</label>
+          <input type="email" name="email" class="form-control" required placeholder="email@fmcalculos.com.br">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Senha Inicial (mín. 8 caracteres) *</label>
+          <input type="password" name="password" class="form-control" required placeholder="••••••••">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary d-block">Perfis de Acesso *</label>
+          {% for r in available_roles %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="roles" value="{{ r.code }}" id="role-{{ r.code }}">
+            <label class="form-check-label small" for="role-{{ r.code }}">{{ r.name }}</label>
+          </div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Cadastrar Usuário</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tabela de Usuários -->
+  <div class="col-12 col-md-8">
+    <div class="card-modern">
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Colaborador</th>
+              <th>E-mail</th>
+              <th>Perfis / Papéis</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="text-muted small">#{{ u.id }}</td>
+              <td class="fw-semibold text-dark">{{ u.name }}</td>
+              <td class="text-secondary small">{{ u.email }}</td>
+              <td>
+                {% for r in u.roles %}
+                <span class="badge bg-light text-dark border">{{ r.name }}</span>
+                {% endfor %}
+              </td>
+              <td class="text-center">
+                {% if u.is_active %}
+                <span class="badge bg-success bg-opacity-10 text-success">Ativo</span>
+                {% else %}
+                <span class="badge bg-danger bg-opacity-10 text-danger">Inativo</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if u.id != current_user.id %}
+                <form action="/admin/usuarios/{{ u.id }}/toggle" method="POST" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary py-1">
+                    {{ 'Desativar' if u.is_active else 'Ativar' }}
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

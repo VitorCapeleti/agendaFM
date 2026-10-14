@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block page_title %}Clientes Cadastrados{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Clientes Contratantes</h5>
+    <p class="text-muted small mb-0">Escritórios parceiros e empresas demandantes de cálculos</p>
+  </div>
+  {% if current_user and current_user.is_coordenador %}
+  <a href="/clientes/novo" class="btn btn-primary btn-sm d-flex align-items-center gap-2">
+    <i class="bi bi-plus-lg"></i>
+    <span>Novo Cliente</span>
+  </a>
+  {% endif %}
+</div>
+
+<!-- Filtros / Busca -->
+<div class="card-modern p-3 mb-3">
+  <form method="GET" action="/clientes" class="row g-2 align-items-center">
+    <div class="col-12 col-md-8">
+      <div class="input-group">
+        <span class="input-group-text bg-light text-muted"><i class="bi bi-search"></i></span>
+        <input type="text" name="q" class="form-control" placeholder="Buscar por nome ou CPF/CNPJ..." value="{{ query or '' }}">
+      </div>
+    </div>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-secondary w-100">Buscar</button>
+      {% if query %}
+      <a href="/clientes" class="btn btn-outline-secondary">Limpar</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Tabela de Clientes -->
+<div class="card-modern">
+  <div class="table-responsive">
+    <table class="table table-modern">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nome do Cliente</th>
+          <th>Documento (CNPJ/CPF)</th>
+          <th>Contato</th>
+          <th class="text-center">Processos Ativos</th>
+          <th class="text-end">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clients %}
+        <tr>
+          <td class="text-muted small">#{{ c.id }}</td>
+          <td>
+            <a href="/clientes/{{ c.id }}" class="fw-semibold text-dark text-decoration-none">
+              {{ c.name }}
+            </a>
+          </td>
+          <td class="text-muted">{{ c.document or '-' }}</td>
+          <td>
+            <div class="small">{{ c.email or '-' }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ c.phone or '' }}</div>
+          </td>
+          <td class="text-center">
+            <span class="badge bg-light text-dark border">{{ c.processes|length }}</span>
+          </td>
+          <td class="text-end">
+            <a href="/clientes/{{ c.id }}" class="btn btn-sm btn-outline-secondary py-1" title="Visualizar detalhes">
+              <i class="bi bi-eye"></i>
+            </a>
+            {% if current_user and current_user.is_coordenador %}
+            <a href="/clientes/{{ c.id }}/editar" class="btn btn-sm btn-outline-primary py-1" title="Editar cliente">
+              <i class="bi bi-pencil"></i>
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="text-center py-4 text-muted">Nenhum cliente encontrado.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

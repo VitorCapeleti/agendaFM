@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block page_title %}{{ "Editar Cálculo" if calculation else "Novo Cálculo / Demanda" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card-modern p-4">
+      <div class="mb-3">
+        <h5 class="fw-bold text-dark mb-1">{{ "Editar Cálculo" if calculation else "Cadastrar Novo Cálculo" }}</h5>
+        <p class="text-muted small">Defina o tipo, responsáveis, prazo interno e prazo fatal da demanda</p>
+      </div>
+
+      {% if error %}
+      <div class="alert alert-danger py-2 small mb-3">{{ error }}</div>
+      {% endif %}
+
+      <form action="{{ '/calculos/' ~ calculation.id ~ '/editar' if calculation else '/calculos/novo' }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Processo Vinculado *</label>
+            {% if calculation %}
+            <input type="text" class="form-control" value="{{ calculation.process.number }} — {{ calculation.process.claimant }}" disabled>
+            <input type="hidden" name="process_id" value="{{ calculation.process_id }}">
+            {% elif selected_process %}
+            <input type="text" class="form-control" value="{{ selected_process.number }} — {{ selected_process.claimant }}" disabled>
+            <input type="hidden" name="process_id" value="{{ selected_process.id }}">
+            {% else %}
+            <select name="process_id" class="form-select tom-select" required placeholder="Selecione o processo...">
+              <option value="">Selecione o processo...</option>
+              {% for p in processes %}
+              <option value="{{ p.id }}">{{ p.number }} — {{ p.claimant }} ({{ p.client.name }})</option>
+              {% endfor %}
+            </select>
+            {% endif %}
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Tipo de Cálculo *</label>
+            <select name="type_id" class="form-select tom-select" required placeholder="Selecione o tipo...">
+              <option value="">Selecione o tipo...</option>
+              {% for t in calculation_types %}
+              <option value="{{ t.id }}" {% if calculation and calculation.type_id == t.id %}selected{% endif %}>
+                {{ t.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Calculista Responsável</label>
+            <select name="calculator_id" class="form-select">
+              <option value="">-- Não atribuído --</option>
+              {% for u in calculators %}
+              <option value="{{ u.id }}" {% if calculation and calculation.calculator_id == u.id %}selected{% endif %}>
+                {{ u.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Revisor Responsável</label>
+            <select name="reviewer_id" class="form-select">
+              <option value="">-- Não atribuído --</option>
+              {% for u in reviewers %}
+              <option value="{{ u.id }}" {% if calculation and calculation.reviewer_id == u.id %}selected{% endif %}>
+                {{ u.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Data de Recebimento *</label>
+            <input type="date" name="received_date" class="form-control" value="{{ calculation.received_date.strftime('%Y-%m-%d') if calculation else today.strftime('%Y-%m-%d') }}" required>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Prazo Interno (Data da Tarefa)</label>
+            <input type="date" name="internal_deadline" class="form-control" value="{{ calculation.internal_deadline.strftime('%Y-%m-%d') if calculation and calculation.internal_deadline else '' }}">
+            <div class="text-muted" style="font-size: 0.72rem;">Meta interna do calculista</div>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold text-secondary">Prazo Fatal (Data Fatal) *</label>
+            <input type="date" name="fatal_deadline" class="form-control" value="{{ calculation.fatal_deadline.strftime('%Y-%m-%d') if calculation else '' }}" required>
+            <div class="text-muted" style="font-size: 0.72rem;">Data limite do tribunal/cliente</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-sm-6">
+            <label class="form-label small fw-semibold text-secondary">Prioridade</label>
+            <select name="priority" class="form-select">
+              {% for prio in priorities %}
+              <option value="{{ prio.value }}" {% if calculation and calculation.priority == prio.value %}selected{% endif %}>
+                {{ prio.label }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Descrição / Instruções do Cálculo</label>
+          <textarea name="description" rows="3" class="form-control" placeholder="Instruções sobre parâmetros, base de cálculo, jornada, reflexos, honorários...">{{ calculation.description if calculation and calculation.description else '' }}</textarea>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary">Observações Internas</label>
+          <textarea name="notes" rows="2" class="form-control" placeholder="Anotações de coordenação...">{{ calculation.notes if calculation and calculation.notes else '' }}</textarea>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ '/processos/' ~ calculation.process_id if calculation else '/agenda' }}" class="btn btn-outline-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary px-4 fw-semibold">Salvar Cálculo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

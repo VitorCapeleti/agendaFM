@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block page_title %}Gerenciar Tipos de Cálculo{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Tipos de Cálculo Trabalhista</h5>
+    <p class="text-muted small mb-0">Cadastre e gerencie as naturezas de cálculo aceitas pelo escritório</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Formulário de Novo Tipo -->
+  <div class="col-12 col-md-4">
+    <div class="card-modern p-3">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Cadastrar Novo Tipo</h6>
+      <form action="/admin/tipos-calculo" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Nome do Tipo *</label>
+          <input type="text" name="name" class="form-control" required placeholder="Ex: Liquidação de Sentença">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Adicionar Tipo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Tabela de Tipos Existentes -->
+  <div class="col-12 col-md-8">
+    <div class="card-modern">
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nome da Natureza do Cálculo</th>
+              <th class="text-center">Status</th>
+              <th class="text-end">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in calculation_types %}
+            <tr>
+              <td class="text-muted small">#{{ t.id }}</td>
+              <td class="fw-semibold text-dark">{{ t.name }}</td>
+              <td class="text-center">
+                {% if t.is_active %}
+                <span class="badge bg-success bg-opacity-10 text-success">Ativo</span>
+                {% else %}
+                <span class="badge bg-secondary">Inativo</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <form action="/admin/tipos-calculo/{{ t.id }}/toggle" method="POST" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary py-1">
+                    {{ 'Desativar' if t.is_active else 'Ativar' }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center py-4 text-muted">Nenhum tipo cadastrado.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

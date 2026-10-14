@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block page_title %}Relatórios Mensais & Exportação Excel{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Relatórios Gerenciais Mensais</h5>
+    <p class="text-muted small mb-0">Controle de produção, carteira de processos e volume de cálculos com exportação para Excel</p>
+  </div>
+
+  <!-- Seletor de Período -->
+  <form method="GET" action="/relatorios" class="d-flex align-items-center gap-2">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-month"></i></span>
+      <select name="month" class="form-select">
+        {% for m in range(1, 13) %}
+        <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>
+          {{ ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][m-1] }}
+        </option>
+        {% endfor %}
+      </select>
+      <input type="number" name="year" class="form-control" style="width: 85px;" value="{{ selected_year }}" min="2020" max="2035">
+      <button type="submit" class="btn btn-secondary">Atualizar</button>
+    </div>
+  </form>
+</div>
+
+<!-- Abas dos 3 Relatórios -->
+<ul class="nav nav-tabs card-modern px-3 pt-2 mb-3 border-bottom-0" id="reports-tabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold active" id="rep1-tab" data-bs-toggle="tab" data-bs-target="#tab-rep1" type="button" role="tab">
+      <i class="bi bi-person-check"></i> 1. Produção por Calculista
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="rep2-tab" data-bs-toggle="tab" data-bs-target="#tab-rep2" type="button" role="tab">
+      <i class="bi bi-folder2"></i> 2. Casos / Processos por Cliente
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="rep3-tab" data-bs-toggle="tab" data-bs-target="#tab-rep3" type="button" role="tab">
+      <i class="bi bi-calculator"></i> 3. Cálculos por Cliente no Mês
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content" id="reports-tab-content">
+  <!-- Relatório 1: Produção por Calculista -->
+  <div class="tab-pane fade show active" id="tab-rep1" role="tabpanel">
+    <div class="card-modern">
+      <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
+        <div>
+          <span class="fw-bold text-dark">Produção Individual de Cálculos</span>
+          <span class="text-muted small ms-2">({{ selected_month }}/{{ selected_year }})</span>
+        </div>
+        <a href="/relatorios/exportar/producao-calculista?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-sm btn-success d-flex align-items-center gap-1">
+          <i class="bi bi-file-earmark-excel"></i>
+          <span>Exportar para Excel</span>
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Calculista</th>
+              <th class="text-center">Cálculos Concluídos</th>
+              <th class="text-center">Meta do Mês</th>
+              <th class="text-center">% Atingimento</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in rep_calculators.items %}
+            <tr>
+              <td class="text-muted small">#{{ item.calculator_id }}</td>
+              <td class="fw-semibold text-dark">{{ item.calculator_name }}</td>
+              <td class="text-center fw-bold text-success">{{ item.completed_count }}</td>
+              <td class="text-center text-muted">{{ item.goal or '-' }}</td>
+              <td class="text-center">
+                {% if item.completion_percentage is not none %}
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ item.completion_percentage }}%</span>
+                {% else %}
+                <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">Nenhum calculista com produção computada neste mês.</td>
+            </tr>
+            {% endfor %}
+            <tr class="table-light fw-bold">
+              <td colspan="2">TOTAL</td>
+              <td class="text-center text-success">{{ rep_calculators.total_completed }}</td>
+              <td colspan="2"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relatório 2: Casos por Cliente -->
+  <div class="tab-pane fade" id="tab-rep2" role="tabpanel">
+    <div class="card-modern">
+      <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
+        <div>
+          <span class="fw-bold text-dark">Contagem de Processos Distintos por Cliente</span>
+          <span class="text-muted small ms-2">(Até {{ selected_month }}/{{ selected_year }})</span>
+        </div>
+        <a href="/relatorios/exportar/casos-cliente?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-sm btn-success d-flex align-items-center gap-1">
+          <i class="bi bi-file-earmark-excel"></i>
+          <span>Exportar para Excel</span>
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente Contratante</th>
+              <th class="text-center">Processos Ativos</th>
+              <th class="text-center">Novos Entrados no Mês</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in rep_processes.items %}
+            <tr>
+              <td class="text-muted small">#{{ item.client_id }}</td>
+              <td class="fw-semibold text-dark">{{ item.client_name }}</td>
+              <td class="text-center fw-bold">{{ item.active_process_count }}</td>
+              <td class="text-center text-primary">+{{ item.new_in_month_count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center py-4 text-muted">Nenhum cliente com processos ativos no período.</td>
+            </tr>
+            {% endfor %}
+            <tr class="table-light fw-bold">
+              <td colspan="2">TOTAL DE PROCESSOS ATIVOS</td>
+              <td class="text-center">{{ rep_processes.total_active_processes }}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Relatório 3: Cálculos por Cliente no Mês -->
+  <div class="tab-pane fade" id="tab-rep3" role="tabpanel">
+    <div class="card-modern">
+      <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
+        <div>
+          <span class="fw-bold text-dark">Volume de Cálculos Concluídos por Cliente</span>
+          <span class="text-muted small ms-2">({{ selected_month }}/{{ selected_year }})</span>
+        </div>
+        <a href="/relatorios/exportar/calculos-cliente?month={{ selected_month }}&year={{ selected_year }}" class="btn btn-sm btn-success d-flex align-items-center gap-1">
+          <i class="bi bi-file-earmark-excel"></i>
+          <span>Exportar para Excel</span>
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente Contratante</th>
+              <th class="text-center">Cálculos Concluídos no Mês</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in rep_client_calcs.items %}
+            <tr>
+              <td class="text-muted small">#{{ item.client_id }}</td>
+              <td class="fw-semibold text-dark">{{ item.client_name }}</td>
+              <td class="text-center fw-bold text-success">{{ item.calculations_count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="text-center py-4 text-muted">Nenhum cálculo concluído para clientes neste mês.</td>
+            </tr>
+            {% endfor %}
+            <tr class="table-light fw-bold">
+              <td colspan="2">TOTAL</td>
+              <td class="text-center text-success">{{ rep_client_calcs.total_calculations }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

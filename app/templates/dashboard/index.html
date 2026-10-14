@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block page_title %}Dashboard Operacional{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Visão Geral da Produção e Prazos</h5>
+    <p class="text-muted small mb-0">Acompanhamento em tempo real de cálculos trabalhistas</p>
+  </div>
+  {% if current_user and current_user.is_coordenador %}
+  <a href="/processos/novo" class="btn btn-primary btn-sm d-flex align-items-center gap-2">
+    <i class="bi bi-plus-lg"></i>
+    <span>Novo Processo</span>
+  </a>
+  {% endif %}
+</div>
+
+<!-- Grid de Métricas Principais -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-modern metric-card border-danger border-opacity-25">
+      <div>
+        <div class="metric-value text-danger">{{ metrics.overdue_count }}</div>
+        <div class="metric-label">Prazos Vencidos</div>
+      </div>
+      <div class="metric-icon-box bg-danger bg-opacity-10 text-danger">
+        <i class="bi bi-exclamation-octagon"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-modern metric-card border-warning border-opacity-50">
+      <div>
+        <div class="metric-value text-warning">{{ metrics.due_today_count }}</div>
+        <div class="metric-label">Vencem Hoje</div>
+      </div>
+      <div class="metric-icon-box bg-warning bg-opacity-10 text-warning">
+        <i class="bi bi-clock-history"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-modern metric-card border-info border-opacity-50">
+      <div>
+        <div class="metric-value text-primary">{{ metrics.due_tomorrow_count }}</div>
+        <div class="metric-label">Vencem Amanhã</div>
+      </div>
+      <div class="metric-icon-box bg-primary bg-opacity-10 text-primary">
+        <i class="bi bi-calendar-event"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card-modern metric-card border-success border-opacity-25">
+      <div>
+        <div class="metric-value text-success">{{ metrics.completed_this_month_count }}</div>
+        <div class="metric-label">Concluídos no Mês</div>
+      </div>
+      <div class="metric-icon-box bg-success bg-opacity-10 text-success">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Meta Global e Em Andamento -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card-modern p-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="fw-bold mb-0">Meta Mensal do Escritório</h6>
+        {% if metrics.global_goal %}
+        <span class="badge bg-light text-dark border">{{ metrics.completed_this_month_count }} / {{ metrics.global_goal }} cálculos</span>
+        {% endif %}
+      </div>
+      {% if metrics.global_goal %}
+      <div class="progress mb-2" style="height: 12px;">
+        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ [metrics.global_progress_percentage, 100]|min }}%;" aria-valuenow="{{ metrics.global_progress_percentage }}" aria-valuemin="0" aria-valuemisi="100"></div>
+      </div>
+      <div class="d-flex justify-content-between text-muted small">
+        <span>Progresso realizado</span>
+        <span class="fw-semibold text-primary">{{ metrics.global_progress_percentage }}%</span>
+      </div>
+      {% else %}
+      <div class="text-muted small py-2">Nenhuma meta global cadastrada para este mês.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card-modern p-4">
+      <h6 class="fw-bold mb-3">Fluxo Operacional Atual</h6>
+      <div class="row text-center">
+        <div class="col-6 border-end">
+          <div class="fs-3 fw-bold text-dark">{{ metrics.in_progress_count }}</div>
+          <div class="text-muted small">Em Andamento</div>
+        </div>
+        <div class="col-6">
+          <div class="fs-3 fw-bold text-dark">{{ metrics.in_review_count }}</div>
+          <div class="text-muted small">Em Revisão</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabela de Produção e Tarefas por Calculista -->
+<div class="card-modern">
+  <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+    <h6 class="fw-bold mb-0">Produção por Calculista no Mês</h6>
+    <a href="/agenda" class="btn btn-sm btn-outline-secondary">Ver na Agenda</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-modern">
+      <thead>
+        <tr>
+          <th>Calculista</th>
+          <th class="text-center">Cálculos Ativos</th>
+          <th class="text-center">Concluídos no Mês</th>
+          <th class="text-center">Meta Individual</th>
+          <th class="text-center">Atingimento</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in metrics.calculator_summaries %}
+        <tr>
+          <td class="fw-semibold text-dark">{{ c.calculator_name }}</td>
+          <td class="text-center"><span class="badge bg-light text-dark border">{{ c.active_count }}</span></td>
+          <td class="text-center fw-bold text-success">{{ c.completed_this_month }}</td>
+          <td class="text-center text-muted">{{ c.goal or '-' }}</td>
+          <td class="text-center">
+            {% if c.completion_percentage is not none %}
+            <span class="fw-semibold text-primary">{{ c.completion_percentage }}%</span>
+            {% else %}
+            <span class="text-muted">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center py-4 text-muted">Nenhum calculista cadastrado ou com produção no período.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

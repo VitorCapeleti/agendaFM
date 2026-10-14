@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block page_title %}Metas Mensais de Produção{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h5 class="fw-bold text-dark mb-1">Configuração de Metas Mensais</h5>
+    <p class="text-muted small mb-0">Definição da meta global do escritório e metas individuais por calculista</p>
+  </div>
+
+  <form method="GET" action="/admin/metas" class="d-flex align-items-center gap-2">
+    <div class="input-group input-group-sm">
+      <select name="month" class="form-select">
+        {% for m in range(1, 13) %}
+        <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>
+          {{ ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][m-1] }}
+        </option>
+        {% endfor %}
+      </select>
+      <input type="number" name="year" class="form-control" style="width: 85px;" value="{{ selected_year }}" min="2020" max="2035">
+      <button type="submit" class="btn btn-secondary">Filtrar</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-4">
+  <!-- Meta Global do Escritório -->
+  <div class="col-12 col-md-5">
+    <div class="card-modern p-4 mb-4">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Meta Global do Escritório ({{ selected_month }}/{{ selected_year }})</h6>
+      <form action="/admin/metas" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="month" value="{{ selected_month }}">
+        <input type="hidden" name="year" value="{{ selected_year }}">
+        <input type="hidden" name="user_id" value="">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Cálculos Concluídos Alvo *</label>
+          <input type="number" name="target_count" class="form-control" value="{{ global_goal.target_count if global_goal else '' }}" min="1" required placeholder="Ex: 100">
+          <div class="text-muted small mt-1">Meta total da FM Cálculos para o mês</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Salvar Meta Global</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Metas Individuais dos Calculistas -->
+  <div class="col-12 col-md-7">
+    <div class="card-modern p-4">
+      <h6 class="fw-bold mb-3 border-bottom pb-2">Metas por Calculista ({{ selected_month }}/{{ selected_year }})</h6>
+      <div class="table-responsive">
+        <table class="table table-modern">
+          <thead>
+            <tr>
+              <th>Calculista</th>
+              <th style="width: 130px;">Meta Alvo</th>
+              <th class="text-end" style="width: 100px;">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in calculators %}
+            {% set goal_item = goals_by_user.get(u.id) %}
+            <tr>
+              <form action="/admin/metas" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="month" value="{{ selected_month }}">
+                <input type="hidden" name="year" value="{{ selected_year }}">
+                <input type="hidden" name="user_id" value="{{ u.id }}">
+                
+                <td class="fw-semibold text-dark">{{ u.name }}</td>
+                <td>
+                  <input type="number" name="target_count" class="form-control form-control-sm" value="{{ goal_item.target_count if goal_item else '' }}" min="1" placeholder="Ex: 25" required>
+                </td>
+                <td class="text-end">
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Salvar</button>
+                </td>
+              </form>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="text-center py-4 text-muted">Nenhum calculista cadastrado.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
