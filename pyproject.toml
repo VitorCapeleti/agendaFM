@@ -1,0 +1,10 @@
+[project]
+name = "agendafm"
+version = "0.1.0"
+description = "Agenda FM Cálculos — gestão de processos, cálculos trabalhistas, prazos e produção"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]

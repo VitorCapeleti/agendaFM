@@ -1,0 +1,77 @@
+name: agendafm
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  TIMEZONE: ${TIMEZONE:-America/Sao_Paulo}
+  SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY no arquivo .env}
+  SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agendafm}
+      POSTGRES_USER: ${POSTGRES_USER:-agendafm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Exposto apenas em localhost para diagnóstico
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agendafm}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-agendafm}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+  # ---------- Testes (banco isolado e efêmero) ----------
+  db-test:
+    profiles: ["test"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agendafm_test
+      POSTGRES_USER: agendafm_test
+      POSTGRES_PASSWORD: agendafm_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agendafm_test -d agendafm_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    depends_on:
+      db-test:
+        condition: service_healthy
+    environment:
+      APP_ENV: test
+      SECRET_KEY: test-secret-key-not-for-production
+      TIMEZONE: America/Sao_Paulo
+      DATABASE_URL: postgresql+psycopg://agendafm_test:agendafm_test@db-test:5432/agendafm_test
+
+volumes:
+  pgdata:
