@@ -40,6 +40,29 @@ def can_view_all_calculations(user_roles: Iterable[str]) -> bool:
     return has_any_role(user_roles, RoleCode.COORDENADOR)
 
 
+def can_view_calculation(
+    user_id: int,
+    user_roles: Iterable[str],
+    calculator_id: int | None,
+    reviewer_id: int | None,
+) -> bool:
+    """Verifica se o usuário tem permissão para visualizar os detalhes de um cálculo específico."""
+    if can_view_all_calculations(user_roles):
+        return True
+    return user_id == calculator_id or user_id == reviewer_id
+
+
+def can_view_process(
+    user_id: int,
+    user_roles: Iterable[str],
+    has_assigned_calculations: bool,
+) -> bool:
+    """Verifica se o usuário pode visualizar um processo. Coordenador/Admin vê tudo; calculista/revisor apenas se atua em cálculo vinculado."""
+    if can_manage_clients_and_processes(user_roles):
+        return True
+    return has_assigned_calculations
+
+
 def can_perform_status_transition(
     user_id: int,
     user_roles: Iterable[str],

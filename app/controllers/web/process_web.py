@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.csrf import generate_csrf_token
 from app.core.db import get_db
 from app.core.errors import DomainError
+from app.core.permissions import can_view_process
 from app.models.enums import ProcessPhase, ProcessStatus, RoleCode
 from app.schemas.auth import UserSessionData
 from app.schemas.process import ProcessCreate, ProcessUpdate
@@ -39,7 +40,13 @@ def list_processes(
     client_service = ClientService(db)
     clock = get_clock()
 
-    processes = proc_service.list(client_id=client_id, phase=phase, query=q)
+    assigned_user_id = None if current_user.is_coordenador else current_user.id
+    processes = proc_service.list(
+        client_id=client_id,
+        phase=phase,
+        query=q,
+        assigned_user_id=assigned_user_id,
+    )
     clients = client_service.list()
 
     return templates.TemplateResponse(
@@ -161,6 +168,18 @@ def process_detail(
 
     proc_service = ProcessService(db)
     process = proc_service.get_by_id(process_id)
+
+    # Coordenador/Admin vê tudo; Calculista/Revisor apenas se atua em cálculo vinculado
+    has_assigned_calc = any(
+        not c.is_deleted and (c.calculator_id == current_user.id or c.reviewer_id == current_user.id)
+        for c in process.calculations
+    )
+    if not can_view_process(current_user.id, current_user.roles, has_assigned_calc):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso não autorizado para visualizar este processo.",
+        )
+
     deadline_service = DeadlineService()
     clock = get_clock()
 

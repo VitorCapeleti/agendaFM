@@ -1,3 +1,4 @@
+import html
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -16,6 +17,7 @@ from app.controllers.web.report_web import router as report_web_router
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.logging import configure_logging
+from app.core.middleware import SecurityHeadersMiddleware
 
 
 @asynccontextmanager
@@ -31,6 +33,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Middleware de cabeçalhos de segurança (OWASP)
+app.add_middleware(SecurityHeadersMiddleware)
+
 # Arquivos estáticos
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
@@ -43,7 +48,7 @@ async def domain_error_handler(request: Request, exc: DomainError):
             status_code=exc.status_code,
             content={"detail": exc.message, "errors": exc.errors},
         )
-    # Em rotas web, redireciona ou exibe mensagem
+    safe_message = html.escape(str(exc.message))
     return HTMLResponse(
         content=f"""
         <!DOCTYPE html>
@@ -51,7 +56,7 @@ async def domain_error_handler(request: Request, exc: DomainError):
         <body class="p-5 bg-light">
           <div class="card p-4 mx-auto" style="max-width: 500px;">
             <h4 class="text-danger mb-2">Atenção</h4>
-            <p>{exc.message}</p>
+            <p>{safe_message}</p>
             <a href="javascript:history.back()" class="btn btn-secondary btn-sm">Voltar</a>
           </div>
         </body></html>
@@ -71,6 +76,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     if exc.status_code == status.HTTP_401_UNAUTHORIZED:
         return RedirectResponse(url="/auth/login", status_code=status.HTTP_302_FOUND)
 
+    safe_detail = html.escape(str(exc.detail))
     return HTMLResponse(
         content=f"""
         <!DOCTYPE html>
@@ -78,7 +84,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
         <body class="p-5 bg-light">
           <div class="card p-4 mx-auto" style="max-width: 500px;">
             <h4 class="text-danger mb-2">Erro {exc.status_code}</h4>
-            <p>{exc.detail}</p>
+            <p>{safe_detail}</p>
             <a href="/dashboard" class="btn btn-primary btn-sm">Ir para o Dashboard</a>
           </div>
         </body></html>

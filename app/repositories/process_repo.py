@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.calculation import Calculation
 from app.models.process import Process
 
 
@@ -28,6 +29,7 @@ class ProcessRepository:
         status: str | None = None,
         phase: str | None = None,
         query: str | None = None,
+        assigned_user_id: int | None = None,
         active_only: bool = True,
     ) -> Sequence[Process]:
         stmt = (
@@ -37,6 +39,14 @@ class ProcessRepository:
         )
         if active_only:
             stmt = stmt.where(Process.is_active.is_(True))
+        if assigned_user_id is not None:
+            stmt = stmt.join(Process.calculations).where(
+                or_(
+                    Calculation.calculator_id == assigned_user_id,
+                    Calculation.reviewer_id == assigned_user_id,
+                ),
+                Calculation.is_deleted.is_(False),
+            )
         if client_id:
             stmt = stmt.where(Process.client_id == client_id)
         if status:

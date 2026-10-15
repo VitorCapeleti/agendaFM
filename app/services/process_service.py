@@ -27,6 +27,7 @@ class ProcessService:
         status: str | None = None,
         phase: str | None = None,
         query: str | None = None,
+        assigned_user_id: int | None = None,
         active_only: bool = True,
     ) -> list[Process]:
         return list(
@@ -35,6 +36,7 @@ class ProcessService:
                 status=status,
                 phase=phase,
                 query=query,
+                assigned_user_id=assigned_user_id,
                 active_only=active_only,
             )
         )

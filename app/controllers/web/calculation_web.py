@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.csrf import generate_csrf_token
 from app.core.db import get_db
 from app.core.errors import DomainError, PermissionDeniedError
+from app.core.permissions import can_view_calculation
 from app.models.enums import CalculationStatus, Priority, RoleCode
 from app.repositories.history_repo import HistoryRepository
 from app.schemas.auth import UserSessionData
@@ -145,6 +146,17 @@ def calculation_detail(
     clock = get_clock()
 
     calc = calc_service.get_by_id(calculation_id)
+    if not can_view_calculation(
+        user_id=current_user.id,
+        user_roles=current_user.roles,
+        calculator_id=calc.calculator_id,
+        reviewer_id=calc.reviewer_id,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acesso não autorizado para visualizar este cálculo.",
+        )
+
     history = history_repo.list_by_calculation(calculation_id)
     allowed_transitions = workflow_service.get_allowed_transitions(
         calc, user_id=current_user.id, user_roles=current_user.roles

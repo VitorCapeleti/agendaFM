@@ -106,7 +106,7 @@ def client_detail(
     request: Request,
     client_id: int,
     db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[UserSessionData, Depends(get_current_user)],
+    current_user: Annotated[UserSessionData, Depends(require_role(RoleCode.COORDENADOR))],
 ):
     settings = get_settings()
     session_token = request.cookies.get(settings.session_cookie_name, "")
