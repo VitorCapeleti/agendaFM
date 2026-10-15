@@ -73,6 +73,7 @@ def seed_demo():
         calc_role = db.query(Role).filter(Role.code == RoleCode.CALCULISTA.value).first()
         rev_role = db.query(Role).filter(Role.code == RoleCode.REVISOR.value).first()
         coord_role = db.query(Role).filter(Role.code == RoleCode.COORDENADOR.value).first()
+        admin_role = db.query(Role).filter(Role.code == RoleCode.ADMIN.value).first()
 
         def get_or_create_user(name: str, email: str, role: Role) -> User:
             u = db.query(User).filter(User.email == email).first()
@@ -88,6 +89,7 @@ def seed_demo():
                 db.add(UserRole(user_id=u.id, role_id=role.id))
             return u
 
+        admin = get_or_create_user("Administrador do Sistema", "admin@fmcalculos.local", admin_role)
         coord = get_or_create_user("Coordenador Operacional", "coordenador@fmcalculos.local", coord_role)
         calc1 = get_or_create_user("Lucas Calculista Silva", "lucas@fmcalculos.local", calc_role)
         calc2 = get_or_create_user("Mariana Calculista Costa", "mariana@fmcalculos.local", calc_role)
@@ -205,6 +207,7 @@ def seed_demo():
 
         print("Sucesso! Banco populado com usuários, clientes, processos, cálculos e produção de teste.")
         print("Usuários de teste disponíveis (senha padrão: FmCalculos@2026):")
+        print(" - Administrador: admin@fmcalculos.local")
         print(" - Coordenador: coordenador@fmcalculos.local")
         print(" - Calculista: lucas@fmcalculos.local / mariana@fmcalculos.local")
         print(" - Revisor: fernanda@fmcalculos.local")
