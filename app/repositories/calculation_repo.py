@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import Sequence
 from datetime import date
 
@@ -24,7 +26,7 @@ class CalculationRepository:
             .where(Calculation.id == calculation_id, Calculation.is_deleted.is_(False))
         )
         if for_update:
-            stmt = stmt.with_for_update()
+            stmt = stmt.with_for_update(of=Calculation)
         return self.db.scalars(stmt).unique().first()
 
     def list(
