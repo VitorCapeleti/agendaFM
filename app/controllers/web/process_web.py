@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status as http_status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -111,7 +111,7 @@ def create_process(
     defendant: Annotated[str | None, Form()] = None,
     phase: Annotated[str, Form()] = ProcessPhase.LIQUIDACAO.value,
     court: Annotated[str | None, Form()] = None,
-    status: Annotated[str, Form()] = ProcessStatus.ATIVO.value,
+    process_status: Annotated[str, Form(alias="status")] = ProcessStatus.ATIVO.value,
     entry_date: Annotated[str, Form()] = "",
     notes: Annotated[str | None, Form()] = None,
 ):
@@ -125,12 +125,12 @@ def create_process(
             defendant=defendant,
             phase=ProcessPhase(phase),
             court=court,
-            status=ProcessStatus(status),
+            status=ProcessStatus(process_status),
             entry_date=e_date,
             notes=notes,
         )
         proc = proc_service.create(data)
-        return RedirectResponse(url=f"/processos/{proc.id}", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url=f"/processos/{proc.id}", status_code=http_status.HTTP_302_FOUND)
     except (DomainError, ValueError) as e:
         settings = get_settings()
         session_token = request.cookies.get(settings.session_cookie_name, "")
@@ -151,7 +151,7 @@ def create_process(
                 "today": get_clock().today(),
                 "error": str(e),
             },
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=http_status.HTTP_400_BAD_REQUEST,
         )
 
 
@@ -243,7 +243,7 @@ def update_process(
     defendant: Annotated[str | None, Form()] = None,
     phase: Annotated[str, Form()] = ProcessPhase.LIQUIDACAO.value,
     court: Annotated[str | None, Form()] = None,
-    status: Annotated[str, Form()] = ProcessStatus.ATIVO.value,
+    process_status: Annotated[str, Form(alias="status")] = ProcessStatus.ATIVO.value,
     entry_date: Annotated[str, Form()] = "",
     notes: Annotated[str | None, Form()] = None,
 ):
@@ -257,12 +257,12 @@ def update_process(
             defendant=defendant,
             phase=ProcessPhase(phase),
             court=court,
-            status=ProcessStatus(status),
+            status=ProcessStatus(process_status),
             entry_date=e_date,
             notes=notes,
         )
         proc = proc_service.update(process_id, data)
-        return RedirectResponse(url=f"/processos/{proc.id}", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url=f"/processos/{proc.id}", status_code=http_status.HTTP_302_FOUND)
     except (DomainError, ValueError) as e:
         settings = get_settings()
         session_token = request.cookies.get(settings.session_cookie_name, "")
@@ -284,5 +284,5 @@ def update_process(
                 "today": get_clock().today(),
                 "error": str(e),
             },
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=http_status.HTTP_400_BAD_REQUEST,
         )

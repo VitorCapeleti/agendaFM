@@ -30,7 +30,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "default-src 'self'; "
             "script-src 'self' 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; "
-            "font-src 'self'; "
+            "font-src 'self' data:; "
             "img-src 'self' data:; "
             "frame-ancestors 'self';"
         )

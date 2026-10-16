@@ -22,4 +22,4 @@ class HistoryRepository:
             .where(CalculationHistory.calculation_id == calculation_id)
             .order_by(CalculationHistory.created_at.desc(), CalculationHistory.id.desc())
         )
-        return self.db.scalars(stmt).all()
+        return self.db.scalars(stmt).unique().all()

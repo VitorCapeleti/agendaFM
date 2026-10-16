@@ -26,11 +26,11 @@
         <div class="row g-2 mb-3">
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-semibold text-secondary">CNPJ ou CPF</label>
-            <input type="text" name="document" class="form-control" value="{{ client.document if client and client.document else '' }}" placeholder="00.000.000/0000-00">
+            <input type="text" name="document" class="form-control mask-cnpj mask-document" value="{{ client.document if client and client.document else '' }}" placeholder="00.000.000/0000-00">
           </div>
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-semibold text-secondary">Telefone / WhatsApp</label>
-            <input type="text" name="phone" class="form-control" value="{{ client.phone if client and client.phone else '' }}" placeholder="(11) 99999-9999">
+            <input type="text" name="phone" class="form-control mask-phone" value="{{ client.phone if client and client.phone else '' }}" placeholder="(11) 99999-9999">
           </div>
         </div>
 

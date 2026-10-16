@@ -59,9 +59,27 @@ def create_type(
     calc_service = CalculationService(db)
     try:
         calc_service.create_type(CalculationTypeCreate(name=name))
-    except DomainError:
-        pass
-    return RedirectResponse(url="/admin/tipos-calculo", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url="/admin/tipos-calculo", status_code=status.HTTP_302_FOUND)
+    except (DomainError, ValueError, Exception) as e:
+        settings = get_settings()
+        session_token = request.cookies.get(settings.session_cookie_name, "")
+        csrf_token = generate_csrf_token(session_token)
+        types = calc_service.list_types(active_only=False)
+        error_msg = str(e)
+        if "UniqueViolation" in error_msg or "IntegrityError" in type(e).__name__:
+            error_msg = "Já existe um tipo de cálculo cadastrado com este nome ou identificador."
+        return templates.TemplateResponse(
+            "admin/types.html",
+            {
+                "request": request,
+                "current_user": current_user,
+                "active_menu": "admin_types",
+                "csrf_token": csrf_token,
+                "calculation_types": types,
+                "error": error_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 @router.post("/tipos-calculo/{type_id}/toggle", dependencies=[Depends(verify_csrf)])
@@ -101,6 +119,7 @@ def list_users(
             "csrf_token": csrf_token,
             "users": users,
             "available_roles": roles,
+            "error": None,
         },
     )
 
@@ -117,10 +136,38 @@ def create_user(
 ):
     user_service = UserService(db)
     try:
+        if not roles:
+            raise DomainError("Selecione ao menos um perfil de acesso para o novo usuário.")
         user_service.create(UserCreate(name=name, email=email, password=password, role_codes=roles))
-    except DomainError:
-        pass
-    return RedirectResponse(url="/admin/usuarios", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url="/admin/usuarios", status_code=status.HTTP_302_FOUND)
+    except (DomainError, ValueError, Exception) as e:
+        settings = get_settings()
+        session_token = request.cookies.get(settings.session_cookie_name, "")
+        csrf_token = generate_csrf_token(session_token)
+        users = user_service.list_all(active_only=False)
+        available_roles = user_service.repo.list_roles()
+        error_msg = str(e)
+        if hasattr(e, "errors"):
+            try:
+                error_msg = "; ".join(err.get("msg", str(err)) for err in e.errors())
+            except Exception:
+                error_msg = str(e)
+        elif "UniqueViolation" in error_msg or "IntegrityError" in type(e).__name__:
+            error_msg = "Já existe um usuário cadastrado com este e-mail."
+
+        return templates.TemplateResponse(
+            "admin/users.html",
+            {
+                "request": request,
+                "current_user": current_user,
+                "active_menu": "admin_users",
+                "csrf_token": csrf_token,
+                "users": users,
+                "available_roles": available_roles,
+                "error": error_msg,
+            },
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 @router.post("/usuarios/{user_id}/toggle", dependencies=[Depends(verify_csrf)])
@@ -187,6 +234,7 @@ def goals_view(
 
 @router.post("/metas", dependencies=[Depends(verify_csrf)])
 def set_goal(
+    request: Request,
     month: Annotated[int, Form()],
     year: Annotated[int, Form()],
     target_count: Annotated[int, Form()],

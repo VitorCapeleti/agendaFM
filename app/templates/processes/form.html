@@ -21,7 +21,7 @@
         <div class="row g-3 mb-3">
           <div class="col-12 col-md-6">
             <label class="form-label small fw-semibold text-secondary">Nº do Processo / CNJ *</label>
-            <input type="text" name="number" class="form-control" value="{{ process.number if process else '' }}" required placeholder="0000000-00.0000.5.00.0000">
+            <input type="text" name="number" class="form-control mask-cnj" value="{{ process.number if process else '' }}" required placeholder="0000000-00.0000.5.00.0000">
           </div>
           <div class="col-12 col-md-6">
             <label class="form-label small fw-semibold text-secondary">Cliente Contratante *</label>

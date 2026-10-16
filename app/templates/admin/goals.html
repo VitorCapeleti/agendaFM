@@ -63,20 +63,21 @@
             {% for u in calculators %}
             {% set goal_item = goals_by_user.get(u.id) %}
             <tr>
-              <form action="/admin/metas" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <input type="hidden" name="month" value="{{ selected_month }}">
-                <input type="hidden" name="year" value="{{ selected_year }}">
-                <input type="hidden" name="user_id" value="{{ u.id }}">
-                
-                <td class="fw-semibold text-dark">{{ u.name }}</td>
-                <td>
-                  <input type="number" name="target_count" class="form-control form-control-sm" value="{{ goal_item.target_count if goal_item else '' }}" min="1" placeholder="Ex: 25" required>
-                </td>
-                <td class="text-end">
-                  <button type="submit" class="btn btn-sm btn-outline-primary">Salvar</button>
-                </td>
-              </form>
+              <td class="fw-semibold text-dark">
+                {{ u.name }}
+                <form id="goal-form-{{ u.id }}" action="/admin/metas" method="POST" class="d-none">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="month" value="{{ selected_month }}">
+                  <input type="hidden" name="year" value="{{ selected_year }}">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                </form>
+              </td>
+              <td>
+                <input type="number" name="target_count" form="goal-form-{{ u.id }}" class="form-control form-control-sm" value="{{ goal_item.target_count if goal_item else '' }}" min="1" placeholder="Ex: 25" required>
+              </td>
+              <td class="text-end">
+                <button type="submit" form="goal-form-{{ u.id }}" class="btn btn-sm btn-outline-primary">Salvar</button>
+              </td>
             </tr>
             {% else %}
             <tr>
